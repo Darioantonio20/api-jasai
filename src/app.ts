@@ -18,6 +18,9 @@ dotenv.config();
 connectDB();
 
 const app: Express = express();
+// Confía en proxies (ngrok, Cloudflare, etc.)
+app.set('trust proxy', 1); // 1 significa que confías en un proxy
+
 
 // Security middleware
 app.use(helmet()); // Secure headers

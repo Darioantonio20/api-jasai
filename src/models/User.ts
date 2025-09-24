@@ -86,7 +86,7 @@ const userSchema = new Schema({
   },
   role: {
     type: String,
-    enum: ['client', 'admin'],
+    enum: ['client', 'admin', 'bot'],
     default: 'client'
   }
 }, {

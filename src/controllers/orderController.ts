@@ -245,8 +245,9 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
     }
 
     // Verificar que el admin puede actualizar esta orden
+    let store: any = null;
     if (req.user?.role === 'admin') {
-      const store = await Store.findOne({ ownerId: req.user.id });
+      store = await Store.findOne({ ownerId: req.user.id });
 
       // Corregir la comparación - order.storeId es un ObjectId directo
       const orderStoreId = order.storeId.toString();
@@ -268,11 +269,19 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
     await order.save();
 
     try {
-      await axios.post('https://cristiangv.app.n8n.cloud/webhook-test/order-status-update', {
+      console.log("AdminName:", store?.responsibleName);
+      console.log("AdminPhone:", store?.phone);
+
+      // Notificar a n8n sobre el cambio de estado de la orden (usar URL real de n8n)
+      await axios.post('https://flygo.app.n8n.cloud/webhook/order-status-update', {
         orderId: order._id,
         orderPayment: order.payment,
         customerName: order.customer.name,
         customerPhone: order.customer.phone,
+
+        AdminName: store?.responsibleName,
+        AdminPhone: store?.phone,
+
         orderStatus: order.status,
         orderNumber: order.orderNumber,
         orderTotal: order.totals.total
@@ -297,7 +306,7 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
 // @desc    Get client orders
 // @route   GET /api/orders/my-orders
 // @access  Private (Client)
-export const getClientOrders = async (req: Request, res: Response): Promise<void> => {
+/* export const getClientOrders = async (req: Request, res: Response): Promise<void> => {
   try {
     const { status, page = 1, limit = 10 } = req.query;
     const query: any = {};
@@ -336,6 +345,88 @@ export const getClientOrders = async (req: Request, res: Response): Promise<void
     res.status(500).json({
       success: false,
       error: error.message
+    });
+  }
+}; */
+
+// @desc    Get client orders
+// @route   GET /api/orders/my-orders
+// @access  Private (Client o Bot)
+export const getClientOrders = async (req: Request, res: Response): Promise<void> => {
+  try {
+    // 🔹 Caso especial: cuando el que llama es el bot
+    if ((req.user?.role as string) === 'bot') {
+      const waid = req.query.waid as string;
+
+      if (!waid) {
+        res.status(400).json({
+          success: false,
+          error: 'Falta el parámetro waid',
+        });
+        return;
+      }
+
+      // Buscar última orden del cliente por número de WhatsApp
+      const orders = await Order.find({ 'customer.phone': waid })
+        .sort({ createdAt: -1 })
+        .limit(1)
+        .populate('storeId', 'name')
+        .lean();
+
+      if (!orders || orders.length === 0) {
+        res.status(404).json({
+          success: false,
+          error: 'No se encontraron órdenes para este cliente',
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: {
+          order: orders[0], // la última orden
+        },
+      });
+      return;
+    }
+
+    // 🔹 Flujo normal para clientes autenticados
+    const { status, page = 1, limit = 10 } = req.query;
+    const query: any = {};
+
+    if (status) {
+      query.status = status;
+    }
+
+    // Solo órdenes del cliente actual
+    query['customer.email'] = req.user?.email;
+
+    const skip = (Number(page) - 1) * Number(limit);
+
+    const orders = await Order.find(query)
+      .populate('storeId', 'name')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(Number(limit))
+      .lean();
+
+    const total = await Order.countDocuments(query);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        orders,
+        pagination: {
+          page: Number(page),
+          total,
+          perPage: Number(limit),
+        },
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      error: error.message,
     });
   }
 };

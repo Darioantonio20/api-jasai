@@ -36,7 +36,7 @@
   },
   "include": [
     "src/**/*"                                         
-  ],
+, "bot.ts"  ],
   "exclude": [
     "node_modules",                                    
     "dist",

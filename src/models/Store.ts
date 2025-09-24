@@ -15,7 +15,7 @@ const storeSchema = new Schema({
     required: [true, 'Nombre del responsable es requerido'],
     trim: true
   },
-  phone: {
+/*   phone: {
     type: String,
     required: [true, 'Número telefónico es requerido'],
     trim: true,
@@ -30,7 +30,41 @@ const storeSchema = new Schema({
       },
       message: 'El número telefónico debe tener entre 10 y 15 dígitos'
     }
+  }, */
+  phone: {
+  type: String,
+  required: [true, "Número telefónico es requerido"],
+  trim: true,
+  set: (v: string): string => {
+    if (!v) return v;
+
+    // Quitar espacios y caracteres no numéricos
+    const digits = v.replace(/\D/g, "");
+
+    // Si ya viene en formato +521XXXXXXXXXX lo dejamos igual
+    if (/^\+521\d{10}$/.test(v)) return v;
+
+    // Si el usuario mete solo 10 dígitos (ej. 9613835688)
+    if (/^\d{10}$/.test(digits)) {
+      return `+521${digits}`;
+    }
+
+    // Si viene con +52 y 12 dígitos (ej. +529613835688)
+    if (/^\+52\d{11}$/.test(v)) {
+      // Lo convertimos a +521xxxxxxxxxx (WhatsApp style)
+      return v.replace(/^\+52/, "+521");
+    }
+
+    return v; // fallback, puede fallar la validación
   },
+  validate: {
+    validator: (v: string): boolean => {
+      return /^\+521\d{10}$/.test(v);
+    },
+    message:
+      "El número telefónico debe ser válido de México en formato +521XXXXXXXXXX",
+  },
+},
   categories: [{
     type: String,
     required: [true, 'Al menos una categoría es requerida'],

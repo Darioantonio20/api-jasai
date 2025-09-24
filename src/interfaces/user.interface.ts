@@ -15,7 +15,7 @@ export interface IUser extends Document {
   profileImageUrl?: string;
   locations: ILocation[];
   currentLocationIndex: number;
-  role: 'client' | 'admin';
+  role: 'client' | 'admin'|'bot';
   createdAt: Date;
   updatedAt: Date;
   matchPassword(enteredPassword: string): Promise<boolean>;

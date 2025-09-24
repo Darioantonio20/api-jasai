@@ -28,4 +28,4 @@ router.get('/admin/orders/:id', authorize('admin'), getOrder);
 router.put('/admin/orders/:id/status', authorize('admin'), updateOrderStatus);
 router.get('/admin/stats', authorize('admin'), getAdminStats);
 
-export default router; 
+export default router;
